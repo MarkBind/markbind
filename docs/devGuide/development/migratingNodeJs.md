@@ -77,4 +77,4 @@ Switch to use the Node.js version that you are migrating to.
     - The `neftlify.toml` file in the `markbind` repo's root directory is used to deploy our documentation site to Netlify. Update the `NODE_VERSION` value to the new Node.js version.
 
 {% from "njk/common.njk" import previous_next %}
-{{ previous_next('writingPlugins', '../design/projectStructure') }}
+{{ previous_next('migratingToTypeScript', '../design/projectStructure') }}
