@@ -161,4 +161,4 @@ Some custom components and directives are also added for MarkBind's use.
   * Tabset.vue
 
 {% from "njk/common.njk" import previous_next %}
-{{ previous_next('../development/migratingToTypeScript', 'architecture') }}
+{{ previous_next('../development/migratingNodeJs', 'architecture') }}
