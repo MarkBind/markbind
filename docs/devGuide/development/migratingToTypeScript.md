@@ -195,4 +195,4 @@ If we do the usual squash commit, the changes from the two commits are combined 
 after the latest changes in the target branch.
 
 {% from "njk/common.njk" import previous_next %}
-{{ previous_next('writingPlugins', '../design/projectStructure') }}
+{{ previous_next('writingPlugins', 'migratingNodeJs') }}
