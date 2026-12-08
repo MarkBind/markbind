@@ -274,7 +274,7 @@ export default {
         margin: 0;
         padding: 0 24px;
         flex-flow: row wrap;
-        gap: 2px;
+        gap: 7px 2px;
     }
 
     .search-bar {
