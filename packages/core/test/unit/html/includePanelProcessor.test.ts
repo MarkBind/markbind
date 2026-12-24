@@ -749,3 +749,27 @@ test('process popover should detect cyclic references', async () => {
   expect(loggerErrorSpy).toHaveBeenCalledWith(expectedErrorMessage);
   loggerErrorSpy.mockRestore();
 });
+
+test('highlight rule warnings from an included file name the page', async () => {
+  const indexPath = path.resolve('index.md');
+  const index = '<include src="include.md" />\n';
+  const include = [
+    '```text {highlight-lines="1[\'I have]"}',
+    'alpha',
+    '```',
+    '',
+  ].join('\n');
+
+  fs.vol.fromJSON({ 'include.md': include }, '');
+
+  const nodeProcessor = getNewDefaultNodeProcessor();
+  const loggerWarnSpy = jest.spyOn(logger, 'warn').mockImplementation(() => {});
+  await nodeProcessor.process(indexPath, index);
+
+  expect(loggerWarnSpy).toHaveBeenCalledTimes(1);
+  expect(loggerWarnSpy).toHaveBeenCalledWith(
+    `Invalid highlight-lines rule "1['I have]" found while rendering '${indexPath}': `
+    + 'its syntax is incorrect.',
+  );
+  loggerWarnSpy.mockRestore();
+});

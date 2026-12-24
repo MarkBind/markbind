@@ -13,6 +13,16 @@
  * - Table enhancements and styling
  */
 import { markdownIt } from '../../../../src/lib/markdown-it/index.js';
+import * as logger from '../../../../src/utils/logger.js';
+
+jest.mock('../../../../src/utils/logger', () => ({
+  warn: jest.fn(),
+  error: jest.fn(),
+}));
+
+beforeEach(() => {
+  jest.clearAllMocks();
+});
 
 describe('MarkBind markdown-it integration', () => {
   describe('core configuration and basic rendering', () => {
@@ -92,6 +102,63 @@ describe('MarkBind markdown-it integration', () => {
       expect(advancedResult).toContain('<div class="code-block-heading inline-markdown-heading">');
       expect(advancedResult).toContain('<strong>Advanced</strong>');
       expect(advancedResult).toContain('<div class="code-block-content">');
+    });
+  });
+
+  describe('invalid highlight-lines rules', () => {
+    const code = 'alpha one two\n  beta it\'s a@b\ngamma\ndelta a,b\nepsilon';
+
+    test('warns once for an unclosed quote', () => {
+      const source = [
+        '``` {highlight-lines="1[\'I have]"}',
+        'I have a pen.',
+        '```',
+      ].join('\n');
+
+      markdownIt.render(source);
+
+      expect(logger.warn).toHaveBeenCalledTimes(1);
+      expect(logger.warn).toHaveBeenCalledWith(
+        'Invalid highlight-lines rule "1[\'I have]": its syntax is incorrect.',
+      );
+    });
+
+    test('still applies the valid rules, and warns once', () => {
+      const validSource = ['``` {highlight-lines="3"}', code, '```'].join('\n');
+      const mixedSource = ['``` {highlight-lines="abc,3"}', code, '```'].join('\n');
+
+      expect(markdownIt.render(mixedSource)).toEqual(markdownIt.render(validSource));
+      expect(logger.warn).toHaveBeenCalledTimes(1);
+      expect(logger.warn).toHaveBeenCalledWith(
+        'Invalid highlight-lines rule "abc": its syntax is incorrect.',
+      );
+    });
+
+    test('numbers lines from start-from', () => {
+      const source = [
+        '``` {start-from=6 highlight-lines="1,7"}',
+        'alpha\nbeta\ngamma',
+        '```',
+      ].join('\n');
+
+      markdownIt.render(source);
+
+      expect(logger.warn).toHaveBeenCalledTimes(1);
+      expect(logger.warn).toHaveBeenCalledWith(
+        'Invalid highlight-lines rule "1": the code block has no line 1.',
+      );
+    });
+
+    test('does not warn for valid rules', () => {
+      const source = [
+        '``` {highlight-lines="1[\'alpha\'], 2[\'it\\\'s\']@r, 2[\'a@b\'], 3[:], 4-5"}',
+        code,
+        '```',
+      ].join('\n');
+
+      markdownIt.render(source);
+
+      expect(logger.warn).not.toHaveBeenCalled();
     });
   });
 

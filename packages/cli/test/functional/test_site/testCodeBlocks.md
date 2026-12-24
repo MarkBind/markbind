@@ -165,6 +165,14 @@ public class Inventory {
 }
 ```
 
+**`highlight-lines` attr with invalid rules should log a warning for each of them and still apply the valid rules**
+
+```xml {highlight-lines="invalid,2[:],9"}
+<foo>
+  <bar type="name">goo</bar>
+</foo>
+```
+
 **Should render correctly with heading**
 
 ```{heading="A heading"}

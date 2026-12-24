@@ -222,6 +222,8 @@ Type | Format | Example
 **Ranged character-bounded highlight**<br>Highlights the text portion of the lines within the range, but starts/ends at an arbitrary character | `lineStart[start:]-lineEnd` or `lineStart-lineEnd[:end]` | `3[2:]-7`, `4-9[:17]`
 **Ranged word-bounded highlight**<br>Like ranged character-bounded highlight, but starts/ends at an arbitrary word | `lineStart[start::]-lineEnd` or `lineStart-lineEnd[::end]` | `16[1::]-20`,`22-24[::3]`
 
+When you generate the site, MarkBind displays a warning in the console for each highlight rule that has incorrect syntax, refers to a line that is not in the code block, or has a range that ends before it starts. MarkBind might ignore such a rule or highlight the wrong text.
+
 ##### Custom Colors
 On top of line highlighting, you can apply custom colors to inline blocks by appending `@color` to the syntax. This allows you to highlight specific parts of your inline code with different colors. 
 

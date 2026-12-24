@@ -338,6 +338,11 @@
 </span><span>    <span class="highlighted">}</span>
 </span><span>}
 </span></code></pre>
+        <p><strong><code class="line-numbers hljs inline no-lang" v-pre>highlight-lines</code> attr with invalid rules should log a warning for each of them and still apply the valid rules</strong></p>
+        <pre><code class="line-numbers hljs xml" v-pre><span><span class="hljs-tag">&lt;<span class="hljs-name">foo</span>&gt;</span>
+</span><span class="highlighted">  <span class="hljs-tag">&lt;<span class="hljs-name">bar</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;name&quot;</span>&gt;</span>goo<span class="hljs-tag">&lt;/<span class="hljs-name">bar</span>&gt;</span>
+</span><span><span class="hljs-tag">&lt;/<span class="hljs-name">foo</span>&gt;</span>
+</span></code></pre>
         <p><strong>Should render correctly with heading</strong></p>
         <div class="code-block">
           <div class="code-block-heading"><span>A heading</span></div>

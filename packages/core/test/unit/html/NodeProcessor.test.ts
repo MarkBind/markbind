@@ -452,3 +452,22 @@ test('slot nodes which have tag names other than "template" are shifted one leve
 
   expect(cheerio.html(testNode)).toEqual(expected);
 });
+
+test('process names the page in highlight rule warnings', async () => {
+  const indexPath = path.resolve('index.md');
+  const index = [
+    '```text {highlight-lines="1[\'I have]"}',
+    'alpha',
+    '```',
+    '',
+  ].join('\n');
+
+  const nodeProcessor = getNewDefaultNodeProcessor();
+  await nodeProcessor.process(indexPath, index);
+
+  expect(logger.warn).toHaveBeenCalledTimes(1);
+  expect(logger.warn).toHaveBeenCalledWith(
+    `Invalid highlight-lines rule "1['I have]" found while rendering '${indexPath}': `
+    + 'its syntax is incorrect.',
+  );
+});

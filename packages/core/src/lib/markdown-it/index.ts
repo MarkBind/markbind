@@ -113,6 +113,11 @@ markdownIt.renderer.rules.fence = (tokens: Token[],
   const highlightLinesInput = getAttribute(token, 'highlight-lines', true);
   let highlightRules: HighlightRule[] = [];
   if (highlightLinesInput) {
+    HighlightRule.findInvalidRules(highlightLinesInput, -startFromZeroBased, str)
+      .forEach(({ rule, reason }) => {
+        const location = env.filePath ? ` found while rendering '${env.filePath}'` : '';
+        logger.warn(`Invalid highlight-lines rule "${rule}"${location}: ${reason}.`);
+      });
     highlightRules = HighlightRule.parseAllRules(highlightLinesInput, -startFromZeroBased, str);
   }
 

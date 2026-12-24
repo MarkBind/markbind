@@ -394,6 +394,7 @@ export class NodeProcessor {
     cwf: string = file,
     extraVariables: Record<string, string> = {},
   ) {
+    this.markdownProcessor.filePath = file;
     const context = new Context(cwf, [], extraVariables, {});
 
     return new Promise((resolve, reject) => {

@@ -18,6 +18,15 @@ const COLOR_MAPPING: { [key: string]: string } = {
   w: 'var(--white)',
 };
 
+// The documented syntax of a rule, capturing the line number and slice bounds of each end of the rule.
+// Only character slices can start with a "+". splitByChar only recognizes single quotes, so a part in
+// double quotes cannot contain a "," or "-".
+const SLICE = String.raw`(\d*)::?(\d*)`;
+const QUOTED_PART = String.raw`'(?:\\.|[^\\'])*'|"(?:\\.|[^\\"-])*"`;
+const COMPONENT = String.raw`\s*(?:\+(?=\d+\[\d*:\d*]))?(\d+)(?:\[(?:${SLICE}|${QUOTED_PART})])?\s*`;
+const COLOR = String.raw`(?:#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})|[a-z]+)\s*`;
+const RULE_REGEX = new RegExp(`^${COMPONENT}(?:-${COMPONENT})?(?:@${COLOR})?$`, 'i');
+
 export class HighlightRule {
   ruleComponents: HighlightRuleComponent[];
   color?: string;
@@ -70,6 +79,44 @@ export class HighlightRule {
 
     const color: string = inputColor && COLOR_MAPPING[inputColor] ? COLOR_MAPPING[inputColor] : inputColor;
     return new HighlightRule(components as HighlightRuleComponent[], color);
+  }
+
+  /**
+   * Finds the rules that cannot be applied as written, and why.
+   *
+   * This checks against the documented syntax rather than the result of parseRule,
+   * as parseRule accepts some malformed rules (e.g. "1[0:3]x") and drops some valid ones (e.g. "1['a@b']").
+   */
+  static findInvalidRules(allRules: string, lineOffset: number, tokenContent: string) {
+    const lineCount = tokenContent.split('\n').length - 1; // excludes the last empty string
+    return this.splitByChar(allRules, ',')
+      .filter(ruleString => ruleString.trim() !== '')
+      .map(ruleString => ({
+        rule: ruleString.trim(),
+        reason: this.findProblem(ruleString, lineOffset, lineCount),
+      }))
+      .filter(({ reason }) => reason !== null);
+  }
+
+  static findProblem(ruleString: string, lineOffset: number, lineCount: number): string | null {
+    const match = ruleString.match(RULE_REGEX);
+    if (!match) {
+      return 'its syntax is incorrect';
+    }
+
+    const [, startLine, startFrom, startTo, endLine = startLine, endFrom, endTo] = match;
+    const missingLine = [startLine, endLine].find(line =>
+      HighlightRuleComponent.isValidLineNumber(line, 1, lineCount, lineOffset) === null);
+    if (missingLine !== undefined) {
+      return `the code block has no line ${missingLine}`;
+    }
+
+    // A slice excludes its end position, while a line range includes its end line. An omitted start means 0.
+    const isEmptySlice = (from?: string, to?: string) => to && Number(from) >= Number(to);
+    const isReversed = Number(startLine) > Number(endLine)
+      || isEmptySlice(startFrom, startTo)
+      || isEmptySlice(endFrom, endTo);
+    return isReversed ? 'its range ends before it starts' : null;
   }
 
   shouldApplyHighlight(lineNumber: number) {

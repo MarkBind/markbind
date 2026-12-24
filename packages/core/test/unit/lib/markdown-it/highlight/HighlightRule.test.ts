@@ -55,6 +55,103 @@ describe('parseRule', () => {
   });
 });
 
+describe('findInvalidRules', () => {
+  const tokenContent = "alpha one two\n  beta it's a@b\ngamma\ndelta a,b\nepsilon\n";
+
+  test.each([
+    // Single-line forms
+    '3', '5', "1['alpha']", '1[1:5]', '2[10:]', '3[:20]', '+3[1:4]',
+    '5[2::4]', '2[1::]', '3[::5]', '4[:]',
+    // Ranges of lines
+    '2-4', '1[:]-5', '2-4[:]', '2[2:]-4', '2-4[:17]', '2[1::]-4', '2-4[::3]', '2-2',
+    // Color names, shorthands and hex codes
+    '3@red', '3@r', '3@#FFF', '3@#ff0000', '3@#ff0000ff', '3@rde', '1-3@b',
+    // Spacing and empty rules
+    ' 3 ', '1, 3', '1 - 3', '1@red , 3', '1,', '1,,3',
+    // Quoted parts and escaped quotes
+    "4['a,b']", "4['a-b']", "2['a@b']", "2['a@b']@r", "2['it\\'s']", "1['']", '1["alpha"]',
+    // Empty attribute values
+    '', ' ',
+  ])('accepts documented rule %s', (rule) => {
+    expect(HighlightRule.findInvalidRules(rule, 0, tokenContent)).toEqual([]);
+  });
+
+  test.each([
+    // Unclosed or unescaped quotes
+    "1['I have]", "1['alpha],3", "1['alpha],2['beta']", "2['it's']", "2['it's'],3", "2['a\\\\'],3",
+    // Double-quoted parts split by the parser
+    '4["a-b"]', '2["it\'s"],3',
+    // Extra text and malformed ranges
+    '1[alpha]', 'abc', '1;3', '1 3', '1[0:3]x', 'x1[0:3]', '1-', '-1',
+    '1-3-5', '1[0-3]', '1.5', '0x2', "'1'",
+    // Anything but a color after "@"
+    '1@', '1@red 2', '1@red;2', '1@r[0:3]', '1@r-3', '1@red@blue',
+    '1@#xyz', '1@ r', '1@rgb(255 0 0)', "1['a']@r 2['I have]",
+    // "+" where it has no meaning
+    '+1', '+1[0::2]', "+1['alpha']",
+  ])('reports malformed rule %s', (rule) => {
+    expect(HighlightRule.findInvalidRules(rule, 0, tokenContent))
+      .toEqual([{ rule, reason: 'its syntax is incorrect' }]);
+  });
+
+  test.each([
+    // Reversed line, character and word ranges
+    '3-1', '1[5:2]', '1[3:3]', '1[2::1]', '1[1::1]',
+    // Empty slices with an omitted start
+    '1[:0]', '+1[:0]', '1[::0]',
+    // Reversed slices at either end of a line range
+    '1[5:2]-3', '1-3[5:2]',
+  ])('reports reversed range %s', (rule) => {
+    expect(HighlightRule.findInvalidRules(rule, 0, tokenContent))
+      .toEqual([{ rule, reason: 'its range ends before it starts' }]);
+  });
+
+  test('reports lines that are not in the code block', () => {
+    expect(HighlightRule.findInvalidRules('0,9,2-9', 0, tokenContent)).toEqual([
+      { rule: '0', reason: 'the code block has no line 0' },
+      { rule: '9', reason: 'the code block has no line 9' },
+      { rule: '2-9', reason: 'the code block has no line 9' },
+    ]);
+    expect(HighlightRule.findInvalidRules('1', 0, ''))
+      .toEqual([{ rule: '1', reason: 'the code block has no line 1' }]);
+  });
+
+  test('checks lines against start-from', () => {
+    expect(HighlightRule.findInvalidRules('5,6,10,11', -5, tokenContent)).toEqual([
+      { rule: '5', reason: 'the code block has no line 5' },
+      { rule: '11', reason: 'the code block has no line 11' },
+    ]);
+  });
+
+  test('reports only the invalid rules', () => {
+    expect(HighlightRule.findInvalidRules('abc, 3, 9', 0, tokenContent)).toEqual([
+      { rule: 'abc', reason: 'its syntax is incorrect' },
+      { rule: '9', reason: 'the code block has no line 9' },
+    ]);
+  });
+
+  test('reports both halves of a double-quoted part that contains a comma', () => {
+    expect(HighlightRule.findInvalidRules('4["a,b"]', 0, tokenContent)).toEqual([
+      { rule: '4["a', reason: 'its syntax is incorrect' },
+      { rule: 'b"]', reason: 'its syntax is incorrect' },
+    ]);
+  });
+
+  test('accepts every pair of documented forms, and the parser highlights the whole range', () => {
+    const endings = ['', '[:]', '[::]', '[1:]', '[:3]', '[1:3]', '[1::]', '[::1]', '[0::1]', "['a']"];
+    endings.forEach((startEnding) => {
+      endings.forEach((endEnding) => {
+        const rule = `2${startEnding}-4${endEnding}`;
+        expect(HighlightRule.findInvalidRules(rule, 0, tokenContent)).toEqual([]);
+        const rules = HighlightRule.parseAllRules(rule, 0, tokenContent);
+        expect(rules).toHaveLength(1);
+        const highlightedLines = [1, 2, 3, 4, 5].filter(line => rules[0].shouldApplyHighlight(line));
+        expect(highlightedLines).toEqual([2, 3, 4]);
+      });
+    });
+  });
+});
+
 describe('shouldApplyHighlight', () => {
   const rules = HighlightRule.parseAllRules('3-4', 0, 'line1\nline2\nline3\nline4\nline5\n');
   const rule = rules[0];
