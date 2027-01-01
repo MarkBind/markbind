@@ -109,6 +109,9 @@ export default {
       this.themePreference = preference;
       this.resolvedTheme = resolved;
       document.documentElement.setAttribute('data-bs-theme', resolved);
+      // Mirror the theme to `data-theme` for plugins such as Algolia DocSearch,
+      // whose dark-mode styles key off html[data-theme="dark"].
+      document.documentElement.setAttribute('data-theme', resolved);
       if (document.body) {
         document.body.setAttribute('data-code-theme', resolved);
       }

@@ -28,6 +28,8 @@ searchParameters | `Object` | `{}` | A JSON object specifying the [Algolia Searc
 }
 ```
 
+The Algolia DocSearch popup automatically follows the site's theme when [dark mode]({{ baseUrl }}/userGuide/darkMode.html) is enabled.
+
 To connect the `searchbar` component to Algolia DocSearch, add the `algolia` key.
 
 ```html
