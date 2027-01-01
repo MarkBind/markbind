@@ -1,6 +1,7 @@
 /**
  * Loaded as early as possible in <head> to prevent flash of unstyled content (FOUC).
- * Sets data-bs-theme on <html> before any stylesheets are applied.
+ * Sets data-bs-theme (and data-theme, for plugins such as Algolia DocSearch)
+ * on <html> before any stylesheets are applied.
  *
  * Reads from <html> attributes set by the server:
  *   - data-dark-mode="true|false"
@@ -21,6 +22,9 @@
     theme = 'light';
   }
   document.documentElement.setAttribute('data-bs-theme', theme);
+  // Mirror the theme to `data-theme`, which plugins such as Algolia DocSearch
+  // use to switch their popup to dark mode (html[data-theme="dark"]).
+  document.documentElement.setAttribute('data-theme', theme);
   window.__MARKBIND_THEME__ = theme;
   window.__MARKBIND_DARK_MODE__ = true;
 }());
